@@ -19,13 +19,17 @@ import (
 type Client struct {
 	baseURL          string
 	embeddingBaseURL string
+	apiKey           string
 	http             *http.Client
 }
 
-func New(baseURL, embeddingBaseURL string, timeout time.Duration) *Client {
+// New builds a client for the backend. An empty apiKey sends no Authorization header, which is what
+// the bundled llama.cpp and a local Ollama expect.
+func New(baseURL, embeddingBaseURL, apiKey string, timeout time.Duration) *Client {
 	return &Client{
 		baseURL:          baseURL,
 		embeddingBaseURL: embeddingBaseURL,
+		apiKey:           apiKey,
 		http:             &http.Client{Timeout: timeout},
 	}
 }
@@ -119,11 +123,18 @@ func (c *Client) postChat(ctx context.Context, req openai.ChatRequest) (*http.Re
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 
-	resp, err := c.http.Do(httpReq)
+	resp, err := c.do(httpReq)
 	if err != nil {
 		return nil, fmt.Errorf("calling backend: %w", err)
 	}
 	return resp, nil
+}
+
+func (c *Client) do(req *http.Request) (*http.Response, error) {
+	if c.apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	}
+	return c.http.Do(req)
 }
 
 // Ping asks the backend for its model list. /v1/models is the only path both llama.cpp and Ollama
@@ -136,7 +147,7 @@ func (c *Client) Ping(ctx context.Context) error {
 		return fmt.Errorf("building backend request: %w", err)
 	}
 
-	resp, err := c.http.Do(httpReq)
+	resp, err := c.do(httpReq)
 	if err != nil {
 		return fmt.Errorf("calling backend: %w", err)
 	}
@@ -161,7 +172,7 @@ func (c *Client) Embeddings(ctx context.Context, req openai.EmbeddingRequest) (o
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 
-	resp, err := c.http.Do(httpReq)
+	resp, err := c.do(httpReq)
 	if err != nil {
 		return openai.EmbeddingResponse{}, fmt.Errorf("calling backend: %w", err)
 	}

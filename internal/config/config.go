@@ -20,6 +20,7 @@ type Config struct {
 	Addr                string
 	BackendBaseURL      string
 	EmbeddingBaseURL    string
+	BackendAPIKey       string
 	BackendTimeout      time.Duration
 	Model               string
 	EmbeddingModel      string
@@ -64,6 +65,7 @@ func Load() (Config, error) {
 		Addr:                valueOr(os.Getenv("LISTEN_ADDR"), defaultAddr),
 		BackendBaseURL:      backendBaseURL,
 		EmbeddingBaseURL:    strings.TrimSuffix(valueOr(os.Getenv("BACKEND_EMBEDDING_BASE_URL"), backendBaseURL), "/"),
+		BackendAPIKey:       os.Getenv("BACKEND_API_KEY"),
 		BackendTimeout:      timeout,
 		Model:               model,
 		EmbeddingModel:      valueOr(os.Getenv("BACKEND_EMBEDDING_MODEL"), model),
