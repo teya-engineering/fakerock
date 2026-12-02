@@ -176,6 +176,7 @@ Defaults as set by the image. The binary on its own defaults to `http://localhos
 | `BACKEND_EMBEDDING_MODEL` | `BACKEND_MODEL` | Model name sent to the backend for embeddings |
 | `BACKEND_EMBEDDING_DIMENSIONS` | unset | Output width when a request omits `dimensions`. Must be positive |
 | `BACKEND_TIMEOUT` | `5m` | How long to wait for a completion |
+| `BACKEND_API_KEY` | unset | Sent as `Authorization: Bearer` on every backend call, the startup warmup included. Leave unset for the bundled model or a local Ollama |
 
 If the context is too small you get a clear `400` naming the token counts, not a silent truncation.
 
@@ -253,6 +254,8 @@ docker run -p 8099:8080 \
   -e LLAMA_CHAT=off \
   ghcr.io/saltpay/fakerock:cpu
 ```
+
+A backend that needs an API key, such as a shared model gateway, gets it from `BACKEND_API_KEY`.
 
 Or run the binary on its own:
 
