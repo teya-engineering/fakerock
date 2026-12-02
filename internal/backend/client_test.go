@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -36,7 +37,7 @@ func sseServer(t *testing.T, status int, body string, gotBody *map[string]any) *
 
 func collect(t *testing.T, srv *httptest.Server) ([]openai.ChatChunk, error) {
 	t.Helper()
-	client := New(srv.URL, srv.URL, 5*time.Second)
+	client := New(srv.URL, srv.URL, "", 5*time.Second)
 	var chunks []openai.ChatChunk
 	err := client.ChatStream(context.Background(), openai.ChatRequest{Model: "m"}, func(chunk openai.ChatChunk) error {
 		chunks = append(chunks, chunk)
@@ -107,7 +108,7 @@ func TestChatStreamStopsOnCallbackError(t *testing.T) {
 		`data: {"choices":[{"delta":{"content":"b"}}]}` + "\n\n" +
 		"data: [DONE]\n\n"
 	srv := sseServer(t, http.StatusOK, body, nil)
-	client := New(srv.URL, srv.URL, 5*time.Second)
+	client := New(srv.URL, srv.URL, "", 5*time.Second)
 	stop := errors.New("client went away")
 
 	calls := 0
@@ -137,5 +138,46 @@ func TestChatStreamReadsEventsOfAnySize(t *testing.T) {
 	}
 	if got := chunks[0].Choices[0].Delta.ToolCalls[0].Function.Arguments; got != arguments {
 		t.Errorf("arguments length = %d, want %d", len(got), len(arguments))
+	}
+}
+
+// A hosted backend such as a shared model gateway needs a key on every call, warmup and health check
+// included; a local one must get no Authorization header at all.
+func TestAPIKeyIsSentOnEveryCallOnlyWhenSet(t *testing.T) {
+	for _, apiKey := range []string{"sk-test", ""} {
+		var got []string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			got = append(got, r.URL.Path+" "+r.Header.Get("Authorization"))
+			switch r.URL.Path {
+			case "/chat/completions":
+				_, _ = io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":"hi"}}]}`)
+			case "/embeddings":
+				_, _ = io.WriteString(w, `{"data":[{"embedding":[0.1]}]}`)
+			default:
+				_, _ = io.WriteString(w, `{"data":[]}`)
+			}
+		}))
+		client := New(srv.URL, srv.URL, apiKey, 5*time.Second)
+
+		if _, err := client.Chat(context.Background(), openai.ChatRequest{Model: "m"}); err != nil {
+			t.Fatalf("chat: %v", err)
+		}
+		if _, err := client.Embeddings(context.Background(), openai.EmbeddingRequest{Model: "m", Input: "hi"}); err != nil {
+			t.Fatalf("embeddings: %v", err)
+		}
+		if err := client.Ping(context.Background()); err != nil {
+			t.Fatalf("ping: %v", err)
+		}
+		srv.Close()
+
+		want := ""
+		if apiKey != "" {
+			want = "Bearer " + apiKey
+		}
+		for _, call := range []string{"/chat/completions", "/embeddings", "/models"} {
+			if !slices.Contains(got, call+" "+want) {
+				t.Errorf("key %q: %s got %v, want Authorization %q", apiKey, call, got, want)
+			}
+		}
 	}
 }
