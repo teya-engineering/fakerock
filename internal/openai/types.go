@@ -3,16 +3,17 @@ package openai
 import "encoding/json"
 
 type ChatRequest struct {
-	Model          string          `json:"model"`
-	Messages       []Message       `json:"messages"`
-	Tools          []Tool          `json:"tools,omitempty"`
-	Stream         bool            `json:"stream"`
-	StreamOptions  *StreamOptions  `json:"stream_options,omitempty"`
-	MaxTokens      *int            `json:"max_tokens,omitempty"`
-	Temperature    *float64        `json:"temperature,omitempty"`
-	TopP           *float64        `json:"top_p,omitempty"`
-	Stop           []string        `json:"stop,omitempty"`
-	ResponseFormat *ResponseFormat `json:"response_format,omitempty"`
+	Model           string          `json:"model"`
+	Messages        []Message       `json:"messages"`
+	Tools           []Tool          `json:"tools,omitempty"`
+	Stream          bool            `json:"stream"`
+	StreamOptions   *StreamOptions  `json:"stream_options,omitempty"`
+	MaxTokens       *int            `json:"max_tokens,omitempty"`
+	Temperature     *float64        `json:"temperature,omitempty"`
+	TopP            *float64        `json:"top_p,omitempty"`
+	Stop            []string        `json:"stop,omitempty"`
+	ResponseFormat  *ResponseFormat `json:"response_format,omitempty"`
+	ReasoningEffort string          `json:"reasoning_effort,omitempty"`
 	// Extra holds model-specific fields sent as top-level keys of the request body. A gateway
 	// in front of Bedrock, such as LiteLLM, puts them back into additionalModelRequestFields.
 	Extra map[string]json.RawMessage `json:"-"`
