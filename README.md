@@ -257,6 +257,10 @@ docker run -p 8099:8080 \
 
 A backend that needs an API key, such as a shared model gateway, gets it from `BACKEND_API_KEY`.
 
+Every chat request asks the backend for `reasoning_effort: none`, because Converse has nowhere to
+carry thinking. This is what turns thinking off on an external backend, where `LLAMA_REASONING` does
+not apply. To let the model think anyway, set `reasoning_effort` in `additionalModelRequestFields`.
+
 Or run the binary on its own:
 
 ```bash
