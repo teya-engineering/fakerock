@@ -391,7 +391,7 @@ func TestToOpenAIWithoutAdditionalFieldsBodyUnchanged(t *testing.T) {
 			if err != nil {
 				t.Fatalf("marshal: %v", err)
 			}
-			want := `{"model":"qwen3","messages":[{"role":"user","content":"hi"}],"stream":false}`
+			want := `{"model":"qwen3","messages":[{"role":"user","content":"hi"}],"stream":false,"reasoning_effort":"none"}`
 			if string(body) != want {
 				t.Errorf("body = %s, want %s", body, want)
 			}
@@ -465,5 +465,27 @@ func TestToOpenAIAdditionalFieldsRejectsNonObject(t *testing.T) {
 		if _, err := ToOpenAI("qwen3", req); err == nil {
 			t.Errorf("expected an error for additionalModelRequestFields %s", raw)
 		}
+	}
+}
+
+func TestToOpenAIReasoningEffortFromAdditionalFieldsWins(t *testing.T) {
+	req := bedrock.ConverseRequest{
+		Messages:                     []bedrock.Message{{Role: "user", Content: []bedrock.ContentBlock{{Text: text("hi")}}}},
+		AdditionalModelRequestFields: json.RawMessage(`{"reasoning_effort":"high"}`),
+	}
+
+	got, err := ToOpenAI("qwen3", req)
+	if err != nil {
+		t.Fatalf("ToOpenAI: %v", err)
+	}
+	body, err := json.Marshal(got)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if n := bytes.Count(body, []byte(`"reasoning_effort"`)); n != 1 {
+		t.Errorf("reasoning_effort appears %d times in %s, want 1", n, body)
+	}
+	if !bytes.Contains(body, []byte(`"reasoning_effort":"high"`)) {
+		t.Errorf("body = %s, want reasoning_effort high", body)
 	}
 }

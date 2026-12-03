@@ -68,6 +68,13 @@ func ToOpenAI(model string, req bedrock.ConverseRequest) (openai.ChatRequest, er
 	}
 	out.Extra = extra
 
+	// Converse has nowhere to carry thinking, so a thinking model would spend its budget on text
+	// that is then thrown away, and answer slower and worse. A caller that sets reasoning_effort in
+	// additionalModelRequestFields still gets what it asked for.
+	if _, ok := extra["reasoning_effort"]; !ok {
+		out.ReasoningEffort = "none"
+	}
+
 	return out, nil
 }
 
